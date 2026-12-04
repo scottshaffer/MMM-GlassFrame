@@ -42,7 +42,9 @@ class PhotoLibrary {
         const id = rel ? `${rel}/${name}` : name;
         let isDir = e.isDirectory();
         let isFile = e.isFile();
-        if (e.isSymbolicLink()) {
+        // Symlinks, and entries whose type the filesystem doesn't report (some SMB/NFS mounts
+        // give "unknown" for everything), are checked with stat.
+        if (e.isSymbolicLink() || (!isDir && !isFile)) {
           try {
             const st = await fs.promises.stat(abs);
             isDir = st.isDirectory();

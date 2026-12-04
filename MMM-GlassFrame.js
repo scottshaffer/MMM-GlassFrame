@@ -198,12 +198,13 @@ Module.register("MMM-GlassFrame", {
     img.alt = "";
     const done = () => {
       if (req !== this.loading || !this.framed) return;
+      Log.info(`[${this.name}] Showing ${item.id} (${this.playlist.size} photos)`);
       this._swap(item, img);
       this._scheduleNext();
     };
     const fail = () => {
       if (req !== this.loading || !this.framed) return;
-      Log.warn(`[${this.name}] Couldn't show ${item.id}`);
+      Log.warn(`[${this.name}] Couldn't show ${item.id} - trying another photo`);
       const next = tries < 5 ? this.playlist.next() : null;
       if (next && next.id !== item.id) this._show(next, tries + 1);
       else this._scheduleNext();

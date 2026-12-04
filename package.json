@@ -1,6 +1,6 @@
 {
   "name": "mmm-glassframe",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "MagicMirror liquid-glass photo-frame screen saver: photos from a folder when idle, tap to get to the MMM-GlassLock PIN.",
   "repository": {
     "type": "git",

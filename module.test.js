@@ -81,6 +81,22 @@ test("scans pictures in sub-folders, skips hidden, NAS and non-picture files", a
 
 });
 
+test("entries of unknown type (some network mounts) are checked with stat", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gf-"));
+  fs.mkdirSync(path.join(dir, "Album"));
+  fs.writeFileSync(path.join(dir, "Album", "a.jpg"), "x");
+  fs.writeFileSync(path.join(dir, "Album", "b.jpg"), "x");
+  const real = fs.promises.readdir;
+  fs.promises.readdir = async (d, o) =>
+    (await real(d, o)).map((e) => ({ name: e.name, isDirectory: () => false, isFile: () => false, isSymbolicLink: () => false }));
+  try {
+    const list = await new PhotoLibrary({ dir }).scan();
+    assert.deepEqual(list.map((p) => p.id).sort(), ["Album/a.jpg", "Album/b.jpg"]);
+  } finally {
+    fs.promises.readdir = real;
+  }
+});
+
 test("each top-level folder is an album; '-' folders are skipped", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gf-"));
   const put = (rel) => {

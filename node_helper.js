@@ -13,8 +13,12 @@ module.exports = NodeHelper.create({
     this.scanning = null;
     this.expressApp.get("/MMM-GlassFrame/photo", (req, res) => {
       const abs = this.library && this.library.resolve(req.query.id);
-      if (!abs) return res.sendStatus(404);
+      if (!abs) {
+        console.warn(`[MMM-GlassFrame] Photo not found: ${req.query.id}`);
+        return res.sendStatus(404);
+      }
       res.sendFile(abs, { maxAge: "1d", dotfiles: "allow" }, (err) => {
+        if (err) console.warn(`[MMM-GlassFrame] Couldn't send ${abs}: ${err.code || err.message}`);
         if (err && !res.headersSent) res.sendStatus(404);
       });
     });
@@ -54,7 +58,8 @@ module.exports = NodeHelper.create({
         if (lib.error) console.error(`[MMM-GlassFrame] ${lib.error}`);
         if (first || lib.files.size !== before) {
           const extra = lib.skipped ? ` (${lib.skipped} other files skipped, e.g. .heic or videos)` : "";
-          console.log(`[MMM-GlassFrame] ${lib.files.size} photos in ${lib.root}${extra}`);
+          const albums = new Set([...lib.files.values()].map((f) => f.album || "(no album)"));
+          console.log(`[MMM-GlassFrame] ${lib.files.size} photos in ${albums.size} album(s) in ${lib.root}${extra}`);
         }
         this._send();
       })
