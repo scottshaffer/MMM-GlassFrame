@@ -1,0 +1,194 @@
+/* MMM-GlassFrame.css
+ * Full-screen photo frame above everything (including MMM-GlassLock's keypad), two cross-fading
+ * slides, and a liquid-glass clock chip in the same recipe as the other Glass modules.
+ */
+
+.MMM-GlassFrame .gf-slot {
+  display: none;
+}
+
+.MMM-GlassFrame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200000; /* above MMM-GlassLock (100000) */
+  overflow: hidden;
+  background: #05070d;
+  color: #f4f6fb;
+  font-family: "SF Pro Display", "SF Pro Text", "Inter", "Segoe UI", -apple-system, system-ui, sans-serif;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.4s ease, visibility 0s linear 0.4s;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  cursor: default;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.MMM-GlassFrame-overlay.gf-show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.6s ease, visibility 0s;
+}
+
+/* Fading out after a tap: still catching that tap so it can't reach what's underneath. */
+.MMM-GlassFrame-overlay.gf-leaving {
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Nothing under the photos needs to animate (or be repainted) while they're up. */
+body.gf-framed > .region * {
+  animation-play-state: paused !important;
+}
+
+/* === Slides === */
+.MMM-GlassFrame-overlay .gf-slide {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity var(--gf-fade, 1500ms) ease-in-out;
+  will-change: opacity;
+}
+
+.MMM-GlassFrame-overlay .gf-slide.gf-on {
+  opacity: 1;
+}
+
+/* Blurred copy of the photo filling the bars around a "contain" photo. It's a 64x36 canvas
+   stretched to full screen, so the smoothing does the blurring for free. */
+.MMM-GlassFrame-overlay .gf-fill {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  filter: saturate(1.15) brightness(0.62);
+}
+
+.MMM-GlassFrame-overlay .gf-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  image-orientation: from-image;
+}
+
+.MMM-GlassFrame-overlay .gf-cover .gf-img {
+  object-fit: cover;
+}
+
+.MMM-GlassFrame-overlay .gf-contain .gf-img {
+  filter: drop-shadow(0 18px 48px rgba(0, 0, 0, 0.45));
+}
+
+/* Slow zoom (kenBurns: true) */
+.MMM-GlassFrame-overlay .gf-slide.gf-kb .gf-img {
+  animation: gf-kb var(--gf-kb-dur, 62s) linear forwards;
+}
+
+@keyframes gf-kb {
+  from { transform: scale(1) translate(0, 0); }
+  to { transform: scale(1.07) translate(var(--gf-kb-x, 0), var(--gf-kb-y, 0)); }
+}
+
+/* Darker at night, following the Glass modules' day/night switch (body.mm-day by day). */
+.MMM-GlassFrame-overlay .gf-dim {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--gf-night-dim, 0.3);
+  pointer-events: none;
+  transition: opacity 2s ease;
+}
+
+body.mm-day .MMM-GlassFrame-overlay .gf-dim {
+  opacity: 0;
+}
+
+/* === Glass === */
+.MMM-GlassFrame-overlay .gf-glass {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04)),
+    radial-gradient(120% 120% at 12% 12%, rgba(134, 239, 255, 0.22), rgba(37, 99, 235, 0)),
+    rgba(10, 16, 36, 0.28);
+  box-shadow:
+    0 18px 50px rgba(0, 8, 30, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(22px) saturate(150%);
+  -webkit-backdrop-filter: blur(22px) saturate(150%);
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* Pi: a live blur under the clock would be redone on every frame of the cross-fade. */
+.MMM-GlassFrame-overlay.gf-pi .gf-glass {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background:
+    linear-gradient(145deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05)),
+    radial-gradient(120% 120% at 12% 12%, rgba(134, 239, 255, 0.2), rgba(37, 99, 235, 0)),
+    rgba(10, 16, 36, 0.5);
+}
+
+/* === Clock chip === */
+.MMM-GlassFrame-overlay .gf-clock {
+  padding: 18px 28px 16px;
+  min-width: 220px;
+}
+
+.MMM-GlassFrame-overlay .gf-bottom_left { left: 40px; bottom: 40px; }
+.MMM-GlassFrame-overlay .gf-bottom_right { right: 40px; bottom: 40px; text-align: right; }
+.MMM-GlassFrame-overlay .gf-top_left { left: 40px; top: 40px; }
+.MMM-GlassFrame-overlay .gf-top_right { right: 40px; top: 40px; text-align: right; }
+
+.MMM-GlassFrame-overlay .gf-time {
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.MMM-GlassFrame-overlay .gf-date {
+  margin-top: 8px;
+  font-size: 19px;
+  font-weight: 500;
+  color: rgba(244, 246, 251, 0.82);
+}
+
+/* === No photos === */
+.MMM-GlassFrame-overlay .gf-empty {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  max-width: 560px;
+  padding: 30px 40px;
+  text-align: center;
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.MMM-GlassFrame-overlay .gf-empty.gf-show {
+  display: flex;
+}
+
+.MMM-GlassFrame-overlay .gf-empty svg {
+  width: 56px;
+  height: 56px;
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .MMM-GlassFrame-overlay .gf-slide.gf-kb .gf-img { animation: none; }
+}
