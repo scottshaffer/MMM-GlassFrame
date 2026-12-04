@@ -16,7 +16,7 @@ The album name sits on glass that reads on bright and dark photos alike:
 
 ![Album name on a light and a dark photo](screenshots/albums-light-dark.jpg)
 
-| Tap → PIN keypad | Portrait photo at night |
+| Tap → PIN keypad | Portrait photo (fills the screen) |
 |---|---|
 | ![Tap to PIN](screenshots/tap-to-pin.jpg) | ![Portrait at night](screenshots/portrait-night.jpg) |
 
@@ -29,9 +29,9 @@ The album name sits on glass that reads on bright and dark photos alike:
   rotation without deleting anything
 - New photos are found every few minutes and shown next, so a photo dropped into an album appears
   within a few minutes
-- Photos close to the screen's shape fill it. Others (portrait photos, for example) are shown whole on
-  a soft blurred copy of themselves
-- A glass clock with the date in a corner
+- Each photo fills the whole screen, and the mirror's cards are hidden while photos are up. Only the
+  album name sits on top. (Set `fit: "contain"` or `"auto"` to show whole photos instead, on a soft
+  blurred copy of themselves, and `showClock: true` for a small clock card.)
 - Photos are darker at night, following the Glass modules' day/night switch
 - A tap hides the photos. The tap is caught by the photo frame, so it can't press a key on the keypad
   underneath
@@ -131,7 +131,7 @@ Photo Frame/
 | `rescanMinutes` | `5` | How often to look for new or removed photos. |
 | `recursive` | `true` | Include folders inside an album. Album folders themselves are always read. |
 | `showAlbum` | `true` | Show the album name at the bottom centre. |
-| `fit` | `"auto"` | `"auto"` fills the screen when a photo's shape is close to the screen's, and shows it whole otherwise. `"cover"` always fills the screen (cropping), `"contain"` always shows the whole photo. |
+| `fit` | `"cover"` | `"cover"` fills the whole screen, cropping the edges that don't fit (a portrait photo shows its middle). `"contain"` shows the whole photo on a blurred copy of itself. `"auto"` fills the screen when a photo's shape is close to the screen's and shows it whole otherwise. |
 | `transitionMs` | `1500` | Cross-fade length in milliseconds. |
 | `kenBurns` | `false` | A slow zoom while each photo is shown. |
 | `nightDim` | `0.3` | How much darker photos are at night (0–1). Uses the Glass modules' day/night switch; without them, photos are always dimmed by this much, so set `0`. |
@@ -149,7 +149,7 @@ Photo Frame/
 
 | Option | Default | What it does |
 |---|---|---|
-| `showClock` | `true` | Time and date on the photos. |
+| `showClock` | `false` | A small glass card with the time and date on the photos. |
 | `clockCorner` | `"bottom_left"` | `"bottom_left"`, `"bottom_right"`, `"top_left"` or `"top_right"`. |
 | `timeFormat` | `null` | `12` or `24`. `null` uses MagicMirror's setting. |
 | `locale`, `timeZone` | `null` | e.g. `"en-US"`, `"America/Chicago"`. `null` uses MagicMirror's language and the Pi's time zone. |

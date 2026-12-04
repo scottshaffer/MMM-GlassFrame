@@ -18,7 +18,7 @@ Module.register("MMM-GlassFrame", {
     rescanMinutes: 5, // how often to look for new or removed photos
     recursive: true, // include sub-folders
     maxPhotos: 20000,
-    fit: "auto", // auto | contain | cover. auto fills the screen when the photo's shape is close to it
+    fit: "cover", // cover (fill the whole screen, cropping the edges) | contain (whole photo) | auto
     transitionMs: 1500, // cross-fade length
     kenBurns: false, // slow zoom while each photo is shown
     nightDim: 0.3, // 0-1 darkening at night (follows the Glass modules' day/night switch)
@@ -33,7 +33,7 @@ Module.register("MMM-GlassFrame", {
     showAlbum: true,
 
     // Clock on the photos
-    showClock: true,
+    showClock: false, // a small glass clock card in a corner
     clockCorner: "bottom_left", // bottom_left | bottom_right | top_left | top_right
     timeFormat: null, // 12 | 24; null follows MagicMirror's timeFormat
     locale: null,

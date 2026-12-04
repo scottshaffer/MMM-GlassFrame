@@ -10,7 +10,7 @@
 .MMM-GlassFrame-overlay {
   position: fixed;
   inset: 0;
-  z-index: 200000; /* above MMM-GlassLock (100000) */
+  z-index: 2147483000; /* above everything, MMM-GlassLock (100000) included */
   overflow: hidden;
   background: #05070d;
   color: #f4f6fb;
@@ -39,8 +39,11 @@
   pointer-events: auto;
 }
 
-/* Nothing under the photos needs to animate (or be repainted) while they're up. */
+/* While the photos are up the mirror's cards are hidden outright (not just covered), so nothing
+   can show through or above the photo, and the Pi doesn't keep drawing them underneath. */
+body.gf-framed > .region,
 body.gf-framed > .region * {
+  visibility: hidden !important;
   animation-play-state: paused !important;
 }
 

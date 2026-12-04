@@ -282,8 +282,10 @@ test("showAlbum false has no album panel", () => {
   assert.equal(setup({ showAlbum: false }).m.refs.album, null);
 });
 
-test("a 4:3 photo is contained; a 16:9 one fills the screen", () => {
-  const { m } = setup();
+test("fills the screen by default; fit auto contains photos of a different shape", () => {
+  assert.equal(setup().m._fitFor(3000, 4000), "cover", "default: always fill the screen");
+  assert.equal(setup().m.refs.time, null, "no clock card by default");
+  const { m } = setup({ fit: "auto" });
   assert.equal(m._fitFor(4000, 3000), "contain");
   assert.equal(m._fitFor(3840, 2160), "cover");
   assert.equal(m._fitFor(3000, 4000), "contain");
