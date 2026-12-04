@@ -3,16 +3,13 @@
  * screen with photos from a folder (a NAS share works), changing every `interval` seconds. A tap
  * hides the photos; with MMM-GlassLock installed the mirror is locked when the photos come up, so
  * the tap lands on the PIN keypad. After `idleMinutes` without a touch the photos come back.
- *
- * Optional screen power (replaces MMM-PresenceScreenControl): a PIR motion sensor keeps the screen
- * on; after `screenOffMinutes` with no motion and no touch the node_helper runs `offCommand`.
  */
 /* global config, GlassFramePlaylist */
 
 Module.register("MMM-GlassFrame", {
   defaults: {
     // Photos
-    photoDir: "/photos", // folder as MagicMirror sees it (inside the Docker container)
+    photoDir: "/opt/magic_mirror/photos", // folder as MagicMirror sees it (inside the Docker container)
     interval: 60, // seconds per photo
     order: "shuffle", // shuffle | newest | name
     showNewFirst: true, // photos added to the folder are shown next
@@ -37,15 +34,6 @@ Module.register("MMM-GlassFrame", {
     locale: null,
     timeZone: null,
 
-    // Screen power (optional): PIR sensor and on/off commands
-    pirGPIO: null, // e.g. 23. null = no motion sensor
-    pirChip: "gpiochip0",
-    gpiomonArgs: null, // override gpiomon's arguments, e.g. ["gpiochip0", "23"] for libgpiod v1
-    screenOffMinutes: 0, // turn the screen off after this long without motion or touch (0 = never)
-    startupGraceSeconds: 60,
-    onCommand: "",
-    offCommand: "",
-
     performanceProfile: "auto" // auto | pi | full
   },
 
@@ -62,27 +50,18 @@ Module.register("MMM-GlassFrame", {
     this.profile = this._resolveProfile();
     this.playlist = new GlassFramePlaylist(this.config.order);
     this.framed = false;
-    this.screenOn = true;
     this.refs = null;
     this.front = 0; // which of the two slides is showing
     this.loading = 0; // load request counter, so a stale load never replaces a newer one
     this.dir = this.config.photoDir;
     this.error = null;
     this.timers = { idle: null, cycle: null, clock: null };
-    this.lastActivitySent = 0;
     this._buildFormatters();
     this.sendSocketNotification("GLASSFRAME_CONFIG", {
       photoDir: this.config.photoDir,
       recursive: this.config.recursive,
       maxPhotos: this.config.maxPhotos,
-      rescanMinutes: this.config.rescanMinutes,
-      pirGPIO: this.config.pirGPIO,
-      pirChip: this.config.pirChip,
-      gpiomonArgs: this.config.gpiomonArgs,
-      screenOffMinutes: this.config.screenOffMinutes,
-      startupGraceSeconds: this.config.startupGraceSeconds,
-      onCommand: this.config.onCommand,
-      offCommand: this.config.offCommand
+      rescanMinutes: this.config.rescanMinutes
     });
   },
 
@@ -121,18 +100,6 @@ Module.register("MMM-GlassFrame", {
       this._renderEmpty();
       // First photos to arrive (or new ones while the frame shows nothing yet): show one now.
       if (this.framed && this.playlist.size && (hadNone || !this.current)) this._advance();
-    } else if (notification === "GLASSFRAME_SCREEN") {
-      const on = !!(payload && payload.on);
-      if (on === this.screenOn) return;
-      this.screenOn = on;
-      this.sendNotification("GLASSFRAME_SCREEN", { on });
-      if (!on) {
-        // Asleep: wake up into the photo frame (and locked), and stop changing photos meanwhile.
-        this.showFrame("screen off");
-        this._stopCycle();
-      } else if (this.framed) {
-        this._advance();
-      }
     }
   },
 
@@ -151,7 +118,7 @@ Module.register("MMM-GlassFrame", {
     document.body.classList.add("gf-framed");
     this._tickClock();
     this._renderEmpty();
-    if (this.screenOn) this._advance();
+    this._advance();
     this.sendNotification("GLASSFRAME_STATE", { frame: true, reason });
   },
 
@@ -179,7 +146,6 @@ Module.register("MMM-GlassFrame", {
     if (this._activityBound) return;
     this._activityBound = true;
     const act = (e) => {
-      this._reportActivity();
       if (this.framed) {
         const isMove = e.type === "mousemove";
         if (isMove && !this.config.wakeOnMouseMove) return;
@@ -200,14 +166,6 @@ Module.register("MMM-GlassFrame", {
     );
   },
 
-  /** Tells the node_helper someone is here, so the screen stays on (at most every 10 s). */
-  _reportActivity() {
-    const now = Date.now();
-    if (now - this.lastActivitySent < 10000) return;
-    this.lastActivitySent = now;
-    this.sendSocketNotification("GLASSFRAME_ACTIVITY");
-  },
-
   _armIdle() {
     clearTimeout(this.timers.idle);
     const min = Number(this.config.idleMinutes) || 0;
@@ -218,7 +176,7 @@ Module.register("MMM-GlassFrame", {
 
   _advance() {
     this._stopCycle();
-    if (!this.framed || !this.screenOn) return;
+    if (!this.framed) return;
     const item = this.playlist.next();
     if (!item) {
       this._renderEmpty();

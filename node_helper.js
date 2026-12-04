@@ -1,12 +1,9 @@
 /* node_helper.js for MMM-GlassFrame
- * - Scans the photo folder (and rescans it, so new photos show up) and serves the photos at
- *   /MMM-GlassFrame/photo?id=...
- * - Optional screen power: PIR motion sensor + touches keep the screen on, turned off after a
- *   quiet period (replaces MMM-PresenceScreenControl).
+ * Scans the photo folder (and rescans it, so new photos show up) and serves the photos at
+ * /MMM-GlassFrame/photo?id=...
  */
 const NodeHelper = require("node_helper");
 const { PhotoLibrary } = require("./photo-library");
-const { ScreenPower, PirWatcher } = require("./presence");
 
 module.exports = NodeHelper.create({
   start() {
@@ -14,8 +11,6 @@ module.exports = NodeHelper.create({
     this.libraryKey = "";
     this.scanTimer = null;
     this.scanning = null;
-    this.screen = null;
-    this.pir = null;
     this.expressApp.get("/MMM-GlassFrame/photo", (req, res) => {
       const abs = this.library && this.library.resolve(req.query.id);
       if (!abs) return res.sendStatus(404);
@@ -27,16 +22,10 @@ module.exports = NodeHelper.create({
 
   stop() {
     clearInterval(this.scanTimer);
-    if (this.pir) this.pir.stop();
-    if (this.screen) this.screen.stop();
   },
 
   socketNotificationReceived(notification, payload) {
-    if (notification === "GLASSFRAME_CONFIG") {
-      this._configure(payload || {});
-    } else if (notification === "GLASSFRAME_ACTIVITY") {
-      if (this.screen) this.screen.activity();
-    }
+    if (notification === "GLASSFRAME_CONFIG") this._configure(payload || {});
   },
 
   _configure(cfg) {
@@ -51,26 +40,6 @@ module.exports = NodeHelper.create({
       this._scan(true);
     } else {
       this._send(); // a reload or another browser: give it the current list
-    }
-
-    // Screen power: set up once, by the first browser.
-    if (!this.screen) {
-      this.screen = new ScreenPower(
-        {
-          offDelayMs: (Number(cfg.screenOffMinutes) || 0) * 60000,
-          graceMs: (Number(cfg.startupGraceSeconds) || 0) * 1000,
-          onCommand: cfg.onCommand,
-          offCommand: cfg.offCommand
-        },
-        { onChange: (on) => this.sendSocketNotification("GLASSFRAME_SCREEN", { on }) }
-      );
-      this.screen.start();
-      if (cfg.pirGPIO !== null && cfg.pirGPIO !== undefined && cfg.pirGPIO !== "") {
-        this.pir = new PirWatcher({ chip: cfg.pirChip, gpio: cfg.pirGPIO, args: cfg.gpiomonArgs });
-        this.pir.start((high) => this.screen.motion(high));
-      }
-    } else {
-      this.sendSocketNotification("GLASSFRAME_SCREEN", { on: this.screen.on });
     }
   },
 

@@ -8,7 +8,6 @@ const path = require("node:path");
 const vm = require("node:vm");
 const { Playlist } = require("./playlist");
 const { PhotoLibrary } = require("./photo-library");
-const { ScreenPower, parseEdge } = require("./presence");
 
 /* ---------- playlist ---------- */
 
@@ -94,67 +93,6 @@ test("a missing folder reports an error and keeps the last good list", async () 
   assert.equal(list.length, 1);
   assert.match(lib.error, /not found/);
   assert.ok(lib.scanned);
-});
-
-/* ---------- screen power ---------- */
-
-function screen(opts = {}) {
-  const ran = [];
-  const changes = [];
-  const timers = new Map();
-  let n = 0;
-  const s = new ScreenPower(
-    Object.assign({ offDelayMs: 60000, graceMs: 0, onCommand: "on", offCommand: "off" }, opts),
-    {
-      run: (cmd) => ran.push(cmd),
-      setTimeout: (fn, ms) => (timers.set(++n, { fn, ms }), n),
-      clearTimeout: (id) => timers.delete(id),
-      onChange: (on) => changes.push(on),
-      log: { log() {}, error() {} }
-    }
-  );
-  const fire = () => {
-    const [[id, t]] = [...timers.entries()];
-    timers.delete(id);
-    t.fn();
-  };
-  return { s, ran, changes, timers, fire };
-}
-
-test("screen turns off after the quiet period and back on with motion", () => {
-  const { s, ran, timers, fire } = screen();
-  s.start();
-  assert.deepEqual(ran, ["on"]);
-  fire();
-  assert.equal(s.on, false);
-  assert.deepEqual(ran, ["on", "off"]);
-  s.motion(true);
-  assert.equal(s.on, true);
-  assert.equal(timers.size, 0, "no countdown while the sensor sees motion");
-  s.motion(false);
-  assert.equal([...timers.values()][0].ms, 60000);
-});
-
-test("touches restart the countdown; startup grace is respected", () => {
-  const { s, timers } = screen({ graceMs: 120000 });
-  s.start();
-  assert.equal([...timers.values()][0].ms, 120000);
-  s.activity();
-  assert.equal(timers.size, 1);
-  assert.equal([...timers.values()][0].ms, 60000);
-});
-
-test("screenOffMinutes 0 never turns the screen off", () => {
-  const { s, timers } = screen({ offDelayMs: 0 });
-  s.start();
-  s.motion(false);
-  assert.equal(timers.size, 0);
-});
-
-test("gpiomon lines from libgpiod v1 and v2", () => {
-  assert.equal(parseEdge("10002.907638045\trising\tgpiochip0 23"), true);
-  assert.equal(parseEdge("event: FALLING EDGE offset: 23 timestamp: [1.2]"), false);
-  assert.equal(parseEdge("something else"), null);
 });
 
 /* ---------- front end ---------- */
@@ -274,12 +212,12 @@ function setup(overrides = {}) {
 const photos = (...ids) => ({ dir: "/photos", photos: ids.map((id, i) => ({ id, mtime: i })) });
 
 test("starts as a photo frame, locks GlassLock, and sends its config", () => {
-  const { m, overlay, sent, sock } = setup({ pirGPIO: 23, screenOffMinutes: 5 });
+  const { m, overlay, sent, sock } = setup({ photoDir: "/opt/magic_mirror/photos" });
   assert.ok(m.framed);
   assert.ok(overlay.classList.contains("gf-show"));
   assert.ok(sent.some(([n]) => n === "GLASSLOCK_LOCK"));
   assert.equal(sock[0][0], "GLASSFRAME_CONFIG");
-  assert.equal(sock[0][1].pirGPIO, 23);
+  assert.equal(sock[0][1].photoDir, "/opt/magic_mirror/photos");
 });
 
 test("photos arrive and are shown, then change every interval", async () => {
@@ -335,28 +273,6 @@ test("mouse moves don't wake the frame unless wakeOnMouseMove; keys do", () => {
   const b = setup({ wakeOnMouseMove: true });
   b.win.fire("mousemove");
   assert.ok(!b.m.framed);
-});
-
-test("touches tell the helper someone is here, at most every 10 s", () => {
-  const { win, sock } = setup();
-  win.fire("pointerdown");
-  win.fire("pointerdown");
-  assert.equal(sock.filter(([n]) => n === "GLASSFRAME_ACTIVITY").length, 1);
-});
-
-test("screen off brings the photos back and pauses them; screen on resumes", async () => {
-  const { m, overlay, sent, flush } = setup({ order: "name" });
-  m.socketNotificationReceived("GLASSFRAME_PHOTOS", photos("a.jpg", "b.jpg"));
-  await flush();
-  overlay.fire("pointerup");
-  sent.length = 0;
-  m.socketNotificationReceived("GLASSFRAME_SCREEN", { on: false });
-  assert.ok(m.framed);
-  assert.ok(sent.some(([n]) => n === "GLASSLOCK_LOCK"));
-  assert.equal(m.timers.cycle, null, "no photo changes while the screen is off");
-  m.socketNotificationReceived("GLASSFRAME_SCREEN", { on: true });
-  await flush();
-  assert.equal(m.current.id, "b.jpg");
 });
 
 test("no photos shows a message with the folder", () => {

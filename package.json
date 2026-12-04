@@ -1,13 +1,13 @@
 {
   "name": "mmm-glassframe",
-  "version": "0.1.0",
-  "description": "MagicMirror liquid-glass photo-frame screen saver: photos from a folder when idle, tap to get to the MMM-GlassLock PIN, optional PIR motion sensor screen power.",
+  "version": "0.2.0",
+  "description": "MagicMirror liquid-glass photo-frame screen saver: photos from a folder when idle, tap to get to the MMM-GlassLock PIN.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/scottshaffer/MMM-GlassFrame.git"
   },
   "license": "MIT",
-  "keywords": ["MagicMirror", "photo frame", "slideshow", "screensaver", "PIR", "glass", "liquid glass"],
+  "keywords": ["MagicMirror", "photo frame", "slideshow", "screensaver", "glass", "liquid glass"],
   "type": "commonjs",
   "scripts": {
     "test": "node --test"
