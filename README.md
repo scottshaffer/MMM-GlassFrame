@@ -69,7 +69,7 @@ services:
   magicmirror:
     volumes:
       # "<folder on the Pi>:<folder inside MagicMirror>:ro" - quote it if a path has spaces
-      - "/mnt/truenas-media/My Pictures/Photo Frame:/opt/magic_mirror/photos:ro"
+      - "/mnt/truenas-media/Photo Frame:/opt/magic_mirror/photos:ro"
 ```
 
 Then recreate the container and check MagicMirror can see the photos:
