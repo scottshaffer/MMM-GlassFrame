@@ -1,6 +1,8 @@
 /* MMM-GlassFrame.js
  * Photo-frame screen saver for MagicMirror². When nobody is using the mirror it covers the whole
- * screen with photos from a folder (a NAS share works), changing every `interval` seconds. A tap
+ * screen with photos from a folder (a NAS share works), changing every `interval` seconds. Each
+ * folder inside the photo folder is an album ("-Name" folders are skipped); photos come from every
+ * album, and the album's name is shown on a glass panel at the bottom centre. A tap
  * hides the photos; with MMM-GlassLock installed the mirror is locked when the photos come up, so
  * the tap lands on the PIN keypad. After `idleMinutes` without a touch the photos come back.
  */
@@ -26,6 +28,9 @@ Module.register("MMM-GlassFrame", {
     startInFrame: true, // show photos when the mirror starts
     lockOnFrame: true, // lock MMM-GlassLock whenever the photos come up
     wakeOnMouseMove: false, // a mouse move (not just a click) hides the photos
+
+    // Album name (the photo's folder) on a glass panel at the bottom centre
+    showAlbum: true,
 
     // Clock on the photos
     showClock: true,
@@ -233,6 +238,7 @@ Module.register("MMM-GlassFrame", {
 
     back.slide.classList.add("gf-on");
     front.slide.classList.remove("gf-on");
+    this._setAlbum(item.album || "");
     this.front = 1 - this.front;
     this.current = item;
     this.refs.empty.classList.remove("gf-show");
@@ -282,6 +288,22 @@ Module.register("MMM-GlassFrame", {
     }
   },
 
+  /** Album caption: fades out, changes, fades back in with the photo's cross-fade. */
+  _setAlbum(name) {
+    const a = this.refs && this.refs.album;
+    if (!a) return;
+    const text = String(name || "").trim();
+    if (text === a.textContent && a.classList.contains("gf-show") === !!text) return;
+    clearTimeout(this.timers.album);
+    a.classList.remove("gf-show");
+    if (!text) return;
+    const delay = a.textContent ? Math.min(400, (Number(this.config.transitionMs) || 0) / 3) : 0;
+    this.timers.album = setTimeout(() => {
+      a.textContent = text;
+      a.classList.add("gf-show");
+    }, delay);
+  },
+
   _renderEmpty() {
     if (!this.refs) return;
     const none = this.playlist.size === 0;
@@ -290,6 +312,7 @@ Module.register("MMM-GlassFrame", {
       this.refs.emptyText.textContent = this.error || `No photos in ${this.dir} yet`;
       this.current = null;
       this._stopCycle(); // also drops a photo that is still loading
+      this._setAlbum("");
       this.refs.slides.forEach((s) => s.slide.classList.remove("gf-on"));
     }
   },
@@ -327,6 +350,8 @@ Module.register("MMM-GlassFrame", {
     empty.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="10" r="1.7" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 17l5-4.5 3.5 3 3-2.5L20 17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
     const emptyText = el("div", "gf-empty-text", empty);
 
+    const album = this.config.showAlbum ? el("div", "gf-album gf-glass", overlay) : null;
+
     let time = null;
     let date = null;
     if (this.config.showClock) {
@@ -351,7 +376,7 @@ Module.register("MMM-GlassFrame", {
     );
 
     document.body.appendChild(overlay);
-    this.refs = { overlay, slides, empty, emptyText, time, date };
+    this.refs = { overlay, slides, empty, emptyText, album, time, date };
   },
 
   _tickClock() {

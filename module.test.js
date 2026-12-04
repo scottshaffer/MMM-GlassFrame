@@ -79,8 +79,30 @@ test("scans pictures in sub-folders, skips hidden, NAS and non-picture files", a
   assert.equal(lib.resolve("../etc/passwd"), null, "only scanned files resolve");
   assert.equal(lib.resolve("notes.txt"), null);
 
+});
+
+test("each top-level folder is an album; '-' folders are skipped", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gf-"));
+  const put = (rel) => {
+    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+    fs.writeFileSync(path.join(dir, rel), "x");
+  };
+  put("Beach 2024/a.jpg");
+  put("Beach 2024/day two/b.jpg");
+  put("Christmas/c.jpg");
+  put("-Drafts/d.jpg");
+  put("Christmas/-rejects/e.jpg");
+  put("loose.jpg");
+  const lib = new PhotoLibrary({ dir });
+  const byId = Object.fromEntries((await lib.scan()).map((p) => [p.id, p.album]));
+  assert.deepEqual(byId, {
+    "Beach 2024/a.jpg": "Beach 2024",
+    "Beach 2024/day two/b.jpg": "Beach 2024",
+    "Christmas/c.jpg": "Christmas",
+    "loose.jpg": ""
+  });
   const flat = new PhotoLibrary({ dir, recursive: false });
-  assert.deepEqual((await flat.scan()).map((p) => p.id), ["one.JPG"]);
+  assert.deepEqual((await flat.scan()).map((p) => p.id).sort(), ["Beach 2024/a.jpg", "Christmas/c.jpg", "loose.jpg"], "albums are read even without recursive");
 });
 
 test("a missing folder reports an error and keeps the last good list", async () => {
@@ -232,6 +254,32 @@ test("photos arrive and are shown, then change every interval", async () => {
   await flush();
   assert.equal(m.current.id, "c.jpg");
   assert.equal(on().length, 1, "only one slide showing after the cross-fade");
+});
+
+test("album name is shown with each photo and hidden for loose photos", async () => {
+  const { m, runTimer, flush } = setup({ order: "name", interval: 30 });
+  m.socketNotificationReceived("GLASSFRAME_PHOTOS", {
+    dir: "/photos",
+    photos: [{ id: "Beach/a.jpg", mtime: 1, album: "Beach" }, { id: "Xmas/b.jpg", mtime: 2, album: "Xmas" }, { id: "z.jpg", mtime: 3, album: "" }]
+  });
+  await flush();
+  const a = m.refs.album;
+  runTimer(0);
+  assert.equal(a.textContent, "Beach");
+  assert.ok(a.classList.contains("gf-show"));
+  runTimer(30000);
+  await flush();
+  assert.ok(!a.classList.contains("gf-show"), "fades out before changing");
+  runTimer(400);
+  assert.equal(a.textContent, "Xmas");
+  assert.ok(a.classList.contains("gf-show"));
+  runTimer(30000);
+  await flush();
+  assert.ok(!a.classList.contains("gf-show"), "no album, no panel");
+});
+
+test("showAlbum false has no album panel", () => {
+  assert.equal(setup({ showAlbum: false }).m.refs.album, null);
 });
 
 test("a 4:3 photo is contained; a 16:9 one fills the screen", () => {

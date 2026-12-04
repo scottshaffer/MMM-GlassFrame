@@ -1,6 +1,10 @@
 /* photo-library.js
  * Finds the photos in MMM-GlassFrame's folder (server side). Only files found by a scan can be
  * served, so the photo URL can't be used to read anything else on the Pi.
+ *
+ * Each folder directly inside the photo folder is an album; its name is the album name shown on
+ * screen. Photos in sub-folders of an album belong to that album. Folders whose name starts with
+ * "-" are skipped (at any level), so an album can be hidden by renaming it "-Album".
  */
 const fs = require("fs");
 const path = require("path");
@@ -14,7 +18,7 @@ class PhotoLibrary {
     this.root = dir ? path.resolve(String(dir)) : "";
     this.recursive = recursive !== false;
     this.maxPhotos = Math.max(1, Number(maxPhotos) || 20000);
-    this.files = new Map(); // id (relative path, "/" separated) -> { abs, mtime }
+    this.files = new Map(); // id (relative path, "/" separated) -> { abs, mtime, album }
     this.skipped = 0; // files that aren't a supported picture type (e.g. .heic)
     this.error = null;
     this.scanned = false; // true once a scan has finished (found photos or not)
@@ -48,7 +52,9 @@ class PhotoLibrary {
           }
         }
         if (isDir) {
-          if (this.recursive) {
+          if (name.startsWith("-")) continue; // "-Album": hidden
+          // Album folders are always read; folders inside an album only with `recursive`.
+          if (this.recursive || !rel) {
             try {
               await walk(abs, id);
             } catch {
@@ -62,7 +68,9 @@ class PhotoLibrary {
           }
           try {
             const st = await fs.promises.stat(abs);
-            if (st.size > 0) found.set(id, { abs, mtime: st.mtimeMs });
+            // Album = the top-level folder; photos loose in the photo folder have none.
+            const album = rel ? rel.split("/")[0] : "";
+            if (st.size > 0) found.set(id, { abs, mtime: st.mtimeMs, album });
           } catch {
             /* vanished mid-scan */
           }
@@ -83,7 +91,7 @@ class PhotoLibrary {
   }
 
   list() {
-    return [...this.files.entries()].map(([id, f]) => ({ id, mtime: Math.round(f.mtime) }));
+    return [...this.files.entries()].map(([id, f]) => ({ id, mtime: Math.round(f.mtime), album: f.album }));
   }
 
   /** Absolute path for an id from the last scan, or null. */

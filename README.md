@@ -12,6 +12,10 @@ Styled to match MMM-GlassClock, MMM-GlassTempest, MMM-GlassMonthlyCalendar and M
 
 ![Photo frame](screenshots/frame.jpg)
 
+The album name sits on glass that reads on bright and dark photos alike:
+
+![Album name on a light and a dark photo](screenshots/albums-light-dark.jpg)
+
 | Tap → PIN keypad | Portrait photo at night |
 |---|---|
 | ![Tap to PIN](screenshots/tap-to-pin.jpg) | ![Portrait at night](screenshots/portrait-night.jpg) |
@@ -19,8 +23,12 @@ Styled to match MMM-GlassClock, MMM-GlassTempest, MMM-GlassMonthlyCalendar and M
 ## Features
 
 - Full-screen photos with a cross-fade, changing every `interval` seconds
-- Photos come from a folder and its sub-folders. New photos are found every few minutes and shown
-  next, so a photo dropped into the folder appears within a few minutes
+- Each folder in the photo folder is an album, and photos are shuffled across all albums. The album's
+  name is shown at the bottom centre, as large as MMM-GlassClock's time, on a liquid-glass panel
+- Folders starting with `-` are skipped, so renaming `Christmas` to `-Christmas` takes it out of the
+  rotation without deleting anything
+- New photos are found every few minutes and shown next, so a photo dropped into an album appears
+  within a few minutes
 - Photos close to the screen's shape fill it. Others (portrait photos, for example) are shown whole on
   a soft blurred copy of themselves
 - A glass clock with the date in a corner
@@ -78,6 +86,24 @@ If the share is mounted after Docker starts (common with network shares), MagicM
 folder. Mounting it with `x-systemd.automount` in `/etc/fstab`, or restarting `mm` after the mount is up,
 fixes that.
 
+## Albums
+
+The photo folder holds one folder per album. The folder's name is the album name on screen:
+
+```
+Photo Frame/
+├── Grand Canyon Trip 2024/      → "Grand Canyon Trip 2024"
+│   ├── IMG_0412.jpg
+│   └── Day 2/IMG_0533.jpg       → also "Grand Canyon Trip 2024"
+├── Christmas at the Cabin/
+│   └── ...
+└── -Old Scans/                  → skipped (name starts with "-")
+```
+
+- Photos from every album are mixed together (with `order: "shuffle"`).
+- Folders inside an album belong to that album. A folder starting with `-` is skipped wherever it is.
+- Photos placed directly in the photo folder, outside any album, are shown without an album name.
+
 ## Configuration
 
 ```js
@@ -100,10 +126,11 @@ fixes that.
 |---|---|---|
 | `photoDir` | `"/opt/magic_mirror/photos"` | The photo folder, as MagicMirror sees it (inside the container). |
 | `interval` | `60` | Seconds each photo is shown (at least 5). |
-| `order` | `"shuffle"` | `"shuffle"` (every photo once, then reshuffled), `"newest"` (newest file first) or `"name"` (by folder and file name). |
+| `order` | `"shuffle"` | `"shuffle"` (every photo from every album once, then reshuffled), `"newest"` (newest file first) or `"name"` (album by album, by file name). |
 | `showNewFirst` | `true` | Photos added to the folder are shown next. |
 | `rescanMinutes` | `5` | How often to look for new or removed photos. |
-| `recursive` | `true` | Include sub-folders. |
+| `recursive` | `true` | Include folders inside an album. Album folders themselves are always read. |
+| `showAlbum` | `true` | Show the album name at the bottom centre. |
 | `fit` | `"auto"` | `"auto"` fills the screen when a photo's shape is close to the screen's, and shows it whole otherwise. `"cover"` always fills the screen (cropping), `"contain"` always shows the whole photo. |
 | `transitionMs` | `1500` | Cross-fade length in milliseconds. |
 | `kenBurns` | `false` | A slow zoom while each photo is shown. |
